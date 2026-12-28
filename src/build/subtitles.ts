@@ -69,8 +69,17 @@ export function mergeCues(inputs: MergeInput[]): MergeResult {
   return { cues: out, dropped, clipped };
 }
 
+// Transform only final cue text, after clipping, merging and timestamp assignment.
+function plainSrt(text: string): string {
+  return text
+    .replace(/<ruby\s*>([\s\S]*?)<\/ruby\s*>/gi, (_, body: string) =>
+      body.replace(/<(rt|rp)\s*>[\s\S]*?<\/\1\s*>/gi, ""))
+    .replace(/<\/?[biu]\s*>/gi, "")
+    .replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));
+}
+
 export function formatSrt(cues: Cue[]): string {
-  return cues.map((c, i) => `${i + 1}\n${fmtTime(c.start)} --> ${fmtTime(c.end)}\n${c.text}\n`).join("\n");
+  return cues.map((c, i) => `${i + 1}\n${fmtTime(c.start)} --> ${fmtTime(c.end)}\n${plainSrt(c.text)}\n`).join("\n");
 }
 
 function fmtTime(t: number): string {
